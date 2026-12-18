@@ -1,6 +1,6 @@
 # Accountant Demo
 
-**[Try the live demo →](https://p01--accountant-demo--rrfrv6qxy5gd.code.run)** · one click, no sign-up · Turkish and English
+**[Try the live demo →](https://accountant.mehmetyavuz.dev)** · one click, no sign-up · Turkish and English
 
 ![Daily cash report: income and expenses by month, running balance and a monthly summary](docs/screenshots/cash.png)
 
