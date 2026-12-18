@@ -12,7 +12,7 @@
             </span>
         </div>
         <div class="kpi">
-            <span class="kpi-label">{% translate "Önceki dönem" %}</span><strong>{{ report.previous_total|tl }}</strong>
+            <span class="kpi-label">{% translate "Önceki dönem" %}</span><strong>{% if report.previous_total is not None %}{{ report.previous_total|tl }}{% else %}–{% endif %}</strong>
             <span class="kpi-sub muted">{{ period.previous.label }}</span>
         </div>
         <div class="kpi">

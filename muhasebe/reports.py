@@ -8,7 +8,7 @@ import datetime
 from collections import defaultdict
 from decimal import Decimal
 
-from django.db.models import Sum
+from django.db.models import Min, Sum
 from django.db.models.functions import TruncMonth
 
 from demo.periods import month_name
@@ -43,6 +43,24 @@ def _bucket_sums(workspace, kind, period):
 
 def _period_total(workspace, kind, period):
     return sum(_bucket_sums(workspace, kind, period).values(), ZERO)
+
+
+def _comparable_previous(workspace, period):
+    """Karşılaştırma için önceki dönem; o dönemin tamamı kayıtlarla kapsanmıyorsa None.
+
+    Kayıtlar dönemin ortasında başlıyorsa (ör. ilk kaydı Aralık'ta olan bir yıl),
+    tam bir dönemi birkaç günlük ya da tek aylık veriyle kıyaslamak yanıltıcı bir
+    yüzde üretir; bu durumda karşılaştırma hiç gösterilmez.
+    """
+    firsts = [
+        Transaction.objects.for_workspace(workspace).aggregate(d=Min('date'))['d'],
+        Avans.objects.for_workspace(workspace).aggregate(d=Min('tarih'))['d'],
+    ]
+    first = min((d for d in firsts if d), default=None)
+    previous = period.previous
+    if first is None or previous.start < first.replace(day=1):
+        return None
+    return previous
 
 
 def _change_pct(current, previous):
@@ -85,7 +103,8 @@ def category_report(workspace, kind, period):
         'pct': round(float(column_totals[category.pk] / total * 100), 1) if total else 0,
     } for category in categories]
     ranked = sorted(breakdown, key=lambda item: item['total'], reverse=True)
-    previous_total = _period_total(workspace, kind, period.previous)
+    previous = _comparable_previous(workspace, period)
+    previous_total = _period_total(workspace, kind, previous) if previous else None
 
     return {
         'categories': categories,
@@ -95,7 +114,7 @@ def category_report(workspace, kind, period):
         'top': ranked[0] if ranked and ranked[0]['total'] else None,
         'total': total,
         'previous_total': previous_total,
-        'change_pct': _change_pct(total, previous_total),
+        'change_pct': _change_pct(total, previous_total) if previous else None,
     }
 
 
@@ -133,9 +152,11 @@ def cashflow_report(workspace, period, today):
 
     total_income = sum(income.values(), ZERO)
     total_expense = sum(expense.values(), ZERO)
-    previous = period.previous
-    previous_net = (_period_total(workspace, Category.INCOME, previous)
-                    - _period_total(workspace, Category.EXPENSE, previous))
+    previous = _comparable_previous(workspace, period)
+    previous_net = None
+    if previous:
+        previous_net = (_period_total(workspace, Category.INCOME, previous)
+                        - _period_total(workspace, Category.EXPENSE, previous))
     net = total_income - total_expense
     return {
         'rows': rows,
@@ -144,7 +165,7 @@ def cashflow_report(workspace, period, today):
         'net': net,
         'margin_pct': round(float(net / total_income * 100), 1) if total_income else None,
         'previous_net': previous_net,
-        'change_pct': _change_pct(net, previous_net) if previous_net > 0 else None,
+        'change_pct': _change_pct(net, previous_net) if previous_net and previous_net > 0 else None,
     }
 
 

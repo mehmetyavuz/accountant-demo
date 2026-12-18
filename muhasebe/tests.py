@@ -77,7 +77,25 @@ class CategoryReportTests(ReportTestCase):
         self.assertEqual(report['rows'][0]['total'], 100)
         self.assertEqual(report['rows'][11]['total'], 300)
         self.assertEqual(report['total'], 400)
-        self.assertEqual(report['previous_total'], 999)
+
+    def test_yearly_change_needs_the_whole_previous_year(self):
+        # Kayıtlar Aralık 2025'te başlıyor: 2025'in yalnızca bir ayı var, kıyas yanıltıcı olur.
+        self.entry(self.rent, D(2025, 12, 31), 100)
+        self.entry(self.rent, D(2026, 6, 1), 1200)
+        report = reports.category_report(self.ws, Category.EXPENSE, Period(2026, None))
+        self.assertIsNone(report['previous_total'])
+        self.assertIsNone(report['change_pct'])
+
+        self.entry(self.rent, D(2025, 1, 15), 900)  # kayıtlar artık 2025'in başından itibaren
+        report = reports.category_report(self.ws, Category.EXPENSE, Period(2026, None))
+        self.assertEqual(report['previous_total'], 1000)
+        self.assertEqual(report['change_pct'], 20.0)
+
+    def test_advances_count_towards_data_coverage(self):
+        staff = Personel.objects.create(workspace=self.ws, name='A', salary=1)
+        Avans.objects.create(workspace=self.ws, personel=staff, avans=500, tarih=D(2026, 5, 20))
+        self.entry(self.rent, D(2026, 6, 1), 1000)
+        self.assertEqual(reports.category_report(self.ws, Category.EXPENSE, JUNE)['previous_total'], 500)
 
     def test_empty_period_does_not_divide_by_zero(self):
         report = reports.category_report(self.ws, Category.EXPENSE, JUNE)
@@ -129,6 +147,16 @@ class CashflowTests(ReportTestCase):
         report = reports.cashflow_report(self.ws, Period(2026, 8), D(2026, 6, 10))
         self.assertEqual(report['rows'], [])
         self.assertIsNone(report['margin_pct'])
+
+    def test_yearly_change_hidden_when_previous_year_is_partial(self):
+        self.entry(self.sales, D(2025, 12, 1), 1000)
+        self.entry(self.sales, D(2026, 3, 1), 49000)
+        report = reports.cashflow_report(self.ws, Period(2026, None), D(2026, 12, 18))
+        self.assertIsNone(report['previous_net'])
+        self.assertIsNone(report['change_pct'])
+        # Aylık görünümde önceki ay (Aralık 2025) kayıtlarla kapsanıyor.
+        self.entry(self.sales, D(2026, 1, 5), 1500)
+        self.assertEqual(reports.cashflow_report(self.ws, Period(2026, 1), D(2026, 12, 18))['change_pct'], 50.0)
 
     def test_yearly_stops_at_current_month(self):
         self.assertEqual(len(reports.cashflow_report(self.ws, Period(2026, None), D(2026, 6, 10))['rows']), 6)
