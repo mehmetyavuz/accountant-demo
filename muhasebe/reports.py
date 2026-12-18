@@ -10,8 +10,9 @@ from decimal import Decimal
 
 from django.db.models import Min, Sum
 from django.db.models.functions import TruncMonth
+from django.utils.translation import gettext as _
 
-from demo.periods import month_name
+from demo.periods import month_name, month_short
 from Personel.models import Avans
 
 from .models import Category, Plan, Transaction
@@ -19,10 +20,13 @@ from .models import Category, Plan, Transaction
 ZERO = Decimal('0')
 
 
-def _bucket_sums(workspace, kind, period):
-    """{(kova, kategori_id): tutar}. Kova: aylık raporda gün, yıllık raporda ay numarası."""
+def _bucket_sums(workspace, kind, period, date_range=None):
+    """{(kova, kategori_id): tutar}. Kova: aylık raporda gün, yıllık raporda ay numarası.
+
+    `date_range` verilirse dönemin yalnızca o aralığı toplanır.
+    """
     sums = defaultdict(lambda: ZERO)
-    date_range = (period.start, period.end)
+    date_range = date_range or (period.start, period.end)
 
     transactions = Transaction.objects.for_workspace(workspace).filter(category__kind=kind, date__range=date_range)
     if period.is_yearly:
@@ -41,8 +45,8 @@ def _bucket_sums(workspace, kind, period):
     return sums
 
 
-def _period_total(workspace, kind, period):
-    return sum(_bucket_sums(workspace, kind, period).values(), ZERO)
+def _period_total(workspace, kind, period, date_range=None):
+    return sum(_bucket_sums(workspace, kind, period, date_range).values(), ZERO)
 
 
 def _comparable_previous(workspace, period):
@@ -63,6 +67,42 @@ def _comparable_previous(workspace, period):
     return previous
 
 
+def _same_point_in(previous, period, today):
+    """Önceki dönemde, bugünün içinde bulunulan dönemdeki yerine karşılık gelen gün."""
+    if period.is_yearly:
+        try:
+            return today.replace(year=previous.year)
+        except ValueError:  # 29 Şubat
+            return datetime.date(previous.year, 2, 28)
+    return min(previous.start + datetime.timedelta(days=today.day - 1), previous.end)
+
+
+def _comparison(workspace, period, today):
+    """Değişim yüzdesinin hangi iki aralık arasında hesaplanacağı; kıyas yoksa None.
+
+    Dönem henüz sürüyorsa (bugün dönemin içindeyse), ayın ilk 18 gününü geçen ayın
+    tamamıyla kıyaslamak yapay bir düşüş gösterir. Bu durumda iki taraf da aynı
+    uzunlukta tutulur: 1-18 Aralık, 1-18 Kasım ile; yılbaşından bugüne, geçen yılın
+    aynı aralığıyla kıyaslanır.
+    """
+    previous = _comparable_previous(workspace, period)
+    if previous is None:
+        return None
+    if today is None or not period.start <= today < period.end:
+        return {'current': (period.start, period.end), 'previous': (previous.start, previous.end),
+                'label': previous.label, 'basis': None}
+
+    until = _same_point_in(previous, period, today)
+    if period.is_yearly:
+        label = f'1 {month_short(1)} – {until.day} {month_short(until.month)} {previous.year}'
+        basis = _('geçen yılın aynı dönemine göre')
+    else:
+        label = f'1–{until.day} {month_name(previous.month)} {previous.year}'
+        basis = _('geçen ayın aynı günlerine göre')
+    return {'current': (period.start, today), 'previous': (previous.start, until),
+            'label': label, 'basis': basis}
+
+
 def _change_pct(current, previous):
     if not previous:
         return None
@@ -75,7 +115,7 @@ def _bucket_label(period, bucket):
     return datetime.date(period.year, period.month, bucket)
 
 
-def category_report(workspace, kind, period):
+def category_report(workspace, kind, period, today=None):
     """Kategori kırılımlı gelir ya da gider raporu (gün × kategori veya ay × kategori)."""
     categories = list(Category.objects.for_workspace(workspace).filter(kind=kind))
     sums = _bucket_sums(workspace, kind, period)
@@ -103,8 +143,11 @@ def category_report(workspace, kind, period):
         'pct': round(float(column_totals[category.pk] / total * 100), 1) if total else 0,
     } for category in categories]
     ranked = sorted(breakdown, key=lambda item: item['total'], reverse=True)
-    previous = _comparable_previous(workspace, period)
-    previous_total = _period_total(workspace, kind, previous) if previous else None
+    comparison = _comparison(workspace, period, today)
+    previous_total = change_pct = None
+    if comparison:
+        previous_total = _period_total(workspace, kind, period, comparison['previous'])
+        change_pct = _change_pct(_period_total(workspace, kind, period, comparison['current']), previous_total)
 
     return {
         'categories': categories,
@@ -114,7 +157,9 @@ def category_report(workspace, kind, period):
         'top': ranked[0] if ranked and ranked[0]['total'] else None,
         'total': total,
         'previous_total': previous_total,
-        'change_pct': _change_pct(total, previous_total) if previous else None,
+        'previous_label': comparison['label'] if comparison else period.previous.label,
+        'change_pct': change_pct,
+        'change_basis': comparison['basis'] if comparison else None,
     }
 
 
@@ -152,12 +197,16 @@ def cashflow_report(workspace, period, today):
 
     total_income = sum(income.values(), ZERO)
     total_expense = sum(expense.values(), ZERO)
-    previous = _comparable_previous(workspace, period)
-    previous_net = None
-    if previous:
-        previous_net = (_period_total(workspace, Category.INCOME, previous)
-                        - _period_total(workspace, Category.EXPENSE, previous))
     net = total_income - total_expense
+    comparison = _comparison(workspace, period, today)
+    previous_net = change_pct = None
+    if comparison:
+        def net_of(date_range):
+            return (_period_total(workspace, Category.INCOME, period, date_range)
+                    - _period_total(workspace, Category.EXPENSE, period, date_range))
+        previous_net = net_of(comparison['previous'])
+        if previous_net > 0:
+            change_pct = _change_pct(net_of(comparison['current']), previous_net)
     return {
         'rows': rows,
         'income': total_income,
@@ -165,7 +214,8 @@ def cashflow_report(workspace, period, today):
         'net': net,
         'margin_pct': round(float(net / total_income * 100), 1) if total_income else None,
         'previous_net': previous_net,
-        'change_pct': _change_pct(net, previous_net) if previous_net and previous_net > 0 else None,
+        'change_pct': change_pct,
+        'change_basis': comparison['basis'] if comparison else None,
     }
 
 

@@ -91,6 +91,43 @@ class CategoryReportTests(ReportTestCase):
         self.assertEqual(report['previous_total'], 1000)
         self.assertEqual(report['change_pct'], 20.0)
 
+    def test_current_month_is_compared_with_the_same_days_of_last_month(self):
+        self.entry(self.rent, D(2026, 11, 5), 100)
+        self.entry(self.rent, D(2026, 11, 25), 900)   # 18'inden sonra: kıyasa girmez
+        self.entry(self.rent, D(2026, 12, 3), 150)
+        report = reports.category_report(self.ws, Category.EXPENSE, Period(2026, 12), D(2026, 12, 18))
+        self.assertEqual(report['total'], 150)
+        self.assertEqual(report['previous_total'], 100)
+        self.assertEqual(report['change_pct'], 50.0)
+        self.assertEqual(report['previous_label'], '1–18 Kasım 2026')
+        self.assertEqual(report['change_basis'], 'geçen ayın aynı günlerine göre')
+
+    def test_finished_month_is_compared_with_the_whole_previous_month(self):
+        self.entry(self.rent, D(2026, 11, 25), 1000)
+        self.entry(self.rent, D(2026, 12, 3), 1500)
+        for today in (D(2026, 12, 31), D(2027, 1, 5)):
+            report = reports.category_report(self.ws, Category.EXPENSE, Period(2026, 12), today)
+            self.assertEqual((report['previous_total'], report['change_pct']), (1000, 50.0))
+            self.assertEqual(report['previous_label'], 'Kasım 2026')
+            self.assertIsNone(report['change_basis'])
+
+    def test_same_days_stop_at_the_end_of_a_shorter_month(self):
+        self.entry(self.rent, D(2026, 2, 1), 100)
+        self.entry(self.rent, D(2026, 2, 28), 100)
+        report = reports.category_report(self.ws, Category.EXPENSE, Period(2026, 3), D(2026, 3, 30))
+        self.assertEqual(report['previous_total'], 200)
+        self.assertEqual(report['previous_label'], '1–28 Şubat 2026')
+
+    def test_current_year_is_compared_with_the_same_span_of_last_year(self):
+        self.entry(self.rent, D(2025, 1, 10), 1000)
+        self.entry(self.rent, D(2025, 12, 20), 5000)  # 18 Aralık'tan sonra: kıyasa girmez
+        self.entry(self.rent, D(2026, 6, 1), 1100)
+        report = reports.category_report(self.ws, Category.EXPENSE, Period(2026, None), D(2026, 12, 18))
+        self.assertEqual(report['previous_total'], 1000)
+        self.assertEqual(report['change_pct'], 10.0)
+        self.assertEqual(report['previous_label'], '1 Oca – 18 Ara 2025')
+        self.assertEqual(report['change_basis'], 'geçen yılın aynı dönemine göre')
+
     def test_advances_count_towards_data_coverage(self):
         staff = Personel.objects.create(workspace=self.ws, name='A', salary=1)
         Avans.objects.create(workspace=self.ws, personel=staff, avans=500, tarih=D(2026, 5, 20))
@@ -157,6 +194,15 @@ class CashflowTests(ReportTestCase):
         # Aylık görünümde önceki ay (Aralık 2025) kayıtlarla kapsanıyor.
         self.entry(self.sales, D(2026, 1, 5), 1500)
         self.assertEqual(reports.cashflow_report(self.ws, Period(2026, 1), D(2026, 12, 18))['change_pct'], 50.0)
+
+    def test_current_month_net_uses_the_same_days(self):
+        self.entry(self.sales, D(2026, 11, 2), 1000)
+        self.entry(self.sales, D(2026, 11, 28), 9000)
+        self.entry(self.sales, D(2026, 12, 2), 1200)
+        report = reports.cashflow_report(self.ws, Period(2026, 12), D(2026, 12, 18))
+        self.assertEqual(report['previous_net'], 1000)
+        self.assertEqual(report['change_pct'], 20.0)
+        self.assertEqual(report['change_basis'], 'geçen ayın aynı günlerine göre')
 
     def test_yearly_stops_at_current_month(self):
         self.assertEqual(len(reports.cashflow_report(self.ws, Period(2026, None), D(2026, 6, 10))['rows']), 6)

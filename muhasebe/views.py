@@ -14,8 +14,9 @@ EXPENSE_COLOR = '#f47230'
 
 
 def _category_page(request, kind, active, title):
-    period = parse_period(request.GET, timezone.localdate())
-    report = reports.category_report(request.workspace, kind, period)
+    today = timezone.localdate()
+    period = parse_period(request.GET, today)
+    report = reports.category_report(request.workspace, kind, period, today)
     recent = (Transaction.objects.for_workspace(request.workspace)
               .filter(category__kind=kind, date__range=(period.start, period.end))
               .select_related('category')[:12])

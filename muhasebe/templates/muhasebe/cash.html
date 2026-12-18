@@ -7,7 +7,7 @@
         <div class="kpi"><span class="kpi-label">{% translate "Gider" %}</span><strong>{{ report.expense|tl }}</strong></div>
         <div class="kpi">
             <span class="kpi-label">{% translate "Net" %}</span><strong>{{ report.net|tl }}</strong>
-            <span class="kpi-sub">{% include '_kpi_change.html' with change=report.change_pct %}</span>
+            <span class="kpi-sub">{% include '_kpi_change.html' with change=report.change_pct basis=report.change_basis %}</span>
         </div>
         <div class="kpi">
             <span class="kpi-label">{% translate "Kâr marjı" %}</span>

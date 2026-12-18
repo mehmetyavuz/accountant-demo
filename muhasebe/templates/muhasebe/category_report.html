@@ -7,13 +7,13 @@
             <span class="kpi-label">{% if kind == 'income' %}{% translate "Toplam gelir" %}{% else %}{% translate "Toplam gider" %}{% endif %}</span>
             <strong>{{ report.total|tl }}</strong>
             <span class="kpi-sub">
-                {% if kind == 'income' %}{% include '_kpi_change.html' with change=report.change_pct %}
-                {% else %}{% include '_kpi_change.html' with change=report.change_pct up_class='is-bad' down_class='is-good' %}{% endif %}
+                {% if kind == 'income' %}{% include '_kpi_change.html' with change=report.change_pct basis=report.change_basis %}
+                {% else %}{% include '_kpi_change.html' with change=report.change_pct basis=report.change_basis up_class='is-bad' down_class='is-good' %}{% endif %}
             </span>
         </div>
         <div class="kpi">
             <span class="kpi-label">{% translate "Önceki dönem" %}</span><strong>{% if report.previous_total is not None %}{{ report.previous_total|tl }}{% else %}–{% endif %}</strong>
-            <span class="kpi-sub muted">{{ period.previous.label }}</span>
+            <span class="kpi-sub muted">{{ report.previous_label }}</span>
         </div>
         <div class="kpi">
             <span class="kpi-label">{% translate "En büyük kategori" %}</span>

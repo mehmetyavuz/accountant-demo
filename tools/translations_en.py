@@ -76,6 +76,8 @@ EN = {
     'Bu dönem henüz başlamadı.': 'This period has not started yet.',
     'önceki döneme göre': 'vs. previous period',
     'önceki dönem verisi yok': 'no data for the previous period',
+    'geçen ayın aynı günlerine göre': 'vs. same days last month',
+    'geçen yılın aynı dönemine göre': 'vs. same period last year',
 
     # Gelir / gider
     'Toplam gelir': 'Total income',
