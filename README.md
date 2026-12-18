@@ -1,5 +1,9 @@
 # Accountant Demo
 
+**[Try the live demo →](https://p01--accountant-demo--rrfrv6qxy5gd.code.run)** · one click, no sign-up · Turkish and English
+
+![Daily cash report: income and expenses by month, running balance and a monthly summary](docs/screenshots/cash.png)
+
 A small-business bookkeeping app built with Django: income and expenses, a daily
 cash report, payroll from attendance records, and a project pipeline.
 
@@ -18,6 +22,27 @@ available in Turkish and English.
 | Projeler (projects) | Four-stage board: meeting → offer → in progress → delivered |
 
 Data entry goes through a Django admin that is scoped to the visitor's workspace.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/expenses.png" alt="Expenses: category breakdown, recent entries and a day-by-category table"></td>
+    <td width="50%"><img src="docs/screenshots/payroll.png" alt="Payroll: attendance, overtime, deductions, advances and net pay per employee"></td>
+  </tr>
+  <tr>
+    <td align="center">Expenses by category</td>
+    <td align="center">Payroll from attendance records</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/projects.png" alt="Projects: four-stage pipeline board"></td>
+    <td width="50%" align="center"><img src="docs/screenshots/mobile.png" width="45%" alt="Income report on a phone"></td>
+  </tr>
+  <tr>
+    <td align="center">Project pipeline</td>
+    <td align="center">Phone layout</td>
+  </tr>
+</table>
+
+The screenshots were taken from the English interface; every value is generated sample data.
 
 ## How it is built
 

@@ -16,3 +16,4 @@ staticfiles
 .DS_Store
 Screen Shot*.png
 .venv
+docs/
