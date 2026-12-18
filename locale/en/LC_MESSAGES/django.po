@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 14:02+0300\n"
+"POT-Creation-Date: 2026-12-18 14:23+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -145,9 +145,6 @@ msgstr "Attendance"
 
 msgid "Fazla mesai"
 msgstr "Overtime"
-
-msgid "Mesai ücreti"
-msgstr "Overtime pay"
 
 msgid "Takip edilmiyor"
 msgstr "Not tracked"
@@ -682,3 +679,6 @@ msgstr ""
 
 msgid "Bütün isimler, firmalar ve tutarlar kurgusaldır."
 msgstr "All names, companies and amounts are fictional."
+
+#~ msgid "Mesai ücreti"
+#~ msgstr "Overtime pay"

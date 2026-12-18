@@ -128,7 +128,6 @@ EN = {
     'Avans ekle': 'Add advance',
     'Çalışma': 'Attendance',
     'Fazla mesai': 'Overtime',
-    'Mesai ücreti': 'Overtime pay',
     'Takip edilmiyor': 'Not tracked',
     'saat': 'hours',
     'gün': 'days',

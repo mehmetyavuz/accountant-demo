@@ -93,6 +93,8 @@ select { font: inherit; padding: 7px 28px 7px 10px; border: 1px solid var(--bord
 .table tfoot tr.muted td { font-weight: 400; border-top: 0; color: var(--muted); }
 .table-pivot td.num { border-left: 2px solid var(--surface); }
 .work { min-width: 190px; white-space: normal !important; }
+.cell-sub { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+.person .badge { display: block; width: fit-content; margin-top: 3px; }
 .meter { display: block; height: 6px; border-radius: 3px; background: var(--bg); overflow: hidden; margin-bottom: 4px; }
 .meter span { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
 

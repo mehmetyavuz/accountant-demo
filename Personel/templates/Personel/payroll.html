@@ -54,13 +54,13 @@
             </div>
             <div class="table-wrap">
                 <table class="table">
-                    <thead><tr><th>{% translate "Personel" %}</th><th>{% translate "Çalışma" %}</th><th class="num">{% translate "Fazla mesai" %}</th><th class="num">{% translate "Maaş" %}</th>
-                        <th class="num">{% translate "Kesinti" %}</th><th class="num">{% translate "Mesai ücreti" %}</th><th class="num">{% translate "Prim" %}</th>
+                    <thead><tr><th>{% translate "Personel" %}</th><th>{% translate "Çalışma" %}</th><th class="num">{% translate "Maaş" %}</th>
+                        <th class="num">{% translate "Kesinti" %}</th><th class="num">{% translate "Fazla mesai" %}</th><th class="num">{% translate "Prim" %}</th>
                         <th class="num">{% translate "Hak edilen" %}</th><th class="num">{% translate "Avans" %}</th><th class="num">{% translate "Ödenecek" %}</th></tr></thead>
                     <tbody>
                     {% for row in report.rows %}
                         <tr>
-                            <td><strong>{{ row.name }}</strong>{% if row.is_manager %} <span class="badge">{% translate "Yönetici" %}</span>{% endif %}</td>
+                            <td class="person"><strong>{{ row.name }}</strong>{% if row.is_manager %} <span class="badge">{% translate "Yönetici" %}</span>{% endif %}</td>
                             <td class="work">
                                 {% if row.is_manager %}<span class="muted small">{% translate "Takip edilmiyor" %}</span>
                                 {% else %}
@@ -70,10 +70,9 @@
                                         {% if row.absent_days %}<span class="muted">· {% blocktranslate with n=row.absent_days %}{{ n }} gün yok{% endblocktranslate %}</span>{% endif %}</span>
                                 {% endif %}
                             </td>
-                            <td class="num">{{ row.overtime_minutes|hm }}</td>
                             <td class="num">{{ row.salary|amount }}</td>
                             <td class="num {% if row.deductions %}neg{% endif %}">{% if row.deductions %}−{{ row.deductions|amount }}{% endif %}</td>
-                            <td class="num">{{ row.overtime_pay|amount }}</td>
+                            <td class="num">{{ row.overtime_pay|amount }}{% if row.overtime_minutes %}<span class="cell-sub">{{ row.overtime_minutes|hm }}</span>{% endif %}</td>
                             <td class="num">{{ row.bonus|amount }}</td>
                             <td class="num">{{ row.gross|amount }}</td>
                             <td class="num">{% if row.advances %}−{{ row.advances|amount }}{% endif %}</td>
@@ -81,7 +80,7 @@
                         </tr>
                     {% endfor %}
                     </tbody>
-                    <tfoot><tr><td>{% translate "Toplam" %}</td><td></td><td></td><td class="num">{{ report.totals.salary|amount }}</td>
+                    <tfoot><tr><td>{% translate "Toplam" %}</td><td></td><td class="num">{{ report.totals.salary|amount }}</td>
                         <td class="num">{% if report.totals.deductions %}−{{ report.totals.deductions|amount }}{% endif %}</td>
                         <td class="num">{{ report.totals.overtime_pay|amount }}</td><td class="num">{{ report.totals.bonus|amount }}</td>
                         <td class="num">{{ report.totals.gross|amount }}</td>
