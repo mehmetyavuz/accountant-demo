@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% load fmt i18n %}
+
+{% block content %}
+    <section class="kpis">
+        <div class="kpi">
+            <span class="kpi-label">{% if kind == 'income' %}{% translate "Toplam gelir" %}{% else %}{% translate "Toplam gider" %}{% endif %}</span>
+            <strong>{{ report.total|tl }}</strong>
+            <span class="kpi-sub">
+                {% if kind == 'income' %}{% include '_kpi_change.html' with change=report.change_pct %}
+                {% else %}{% include '_kpi_change.html' with change=report.change_pct up_class='is-bad' down_class='is-good' %}{% endif %}
+            </span>
+        </div>
+        <div class="kpi">
+            <span class="kpi-label">{% translate "Önceki dönem" %}</span><strong>{{ report.previous_total|tl }}</strong>
+            <span class="kpi-sub muted">{{ period.previous.label }}</span>
+        </div>
+        <div class="kpi">
+            <span class="kpi-label">{% translate "En büyük kategori" %}</span>
+            <strong>{% if report.top %}{{ report.top.category.name }}{% else %}–{% endif %}</strong>
+            {% if report.top %}<span class="kpi-sub muted">{{ report.top.total|tl }} · {{ report.top.pct|pct }}</span>{% endif %}
+        </div>
+    </section>
+
+    <section class="grid-2">
+        <div class="card">
+            <h2>{% translate "Kategori dağılımı" %}</h2>
+            {% if report.total %}
+                <ul class="bars">
+                    {% for item in report.ranked %}
+                        <li>
+                            <span class="bars-name"><i class="swatch" style="background: {{ item.category.color }}"></i>{{ item.category.name }}</span>
+                            <span class="bars-track"><span class="bars-fill" style="width: {{ item.pct|stringformat:'.1f' }}%; background: {{ item.category.color }}"></span></span>
+                            <span class="bars-value">{{ item.total|tl }}</span>
+                            <span class="bars-pct muted">{{ item.pct|pct }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="empty">{% translate "Bu dönemde kayıt yok." %}</p>
+            {% endif %}
+        </div>
+        <div class="card">
+            <div class="card-head">
+                <h2>{% translate "Son kayıtlar" %}</h2>
+                <a class="btn btn-small" href="{% url 'admin:muhasebe_transaction_add' %}">{% translate "Kayıt ekle" %}</a>
+            </div>
+            {% if recent %}
+                <ul class="feed">
+                    {% for item in recent %}
+                        <li>
+                            <span class="feed-date muted">{{ item.date|date:"j M" }}</span>
+                            <span class="feed-main"><i class="swatch" style="background: {{ item.category.color }}"></i>{{ item.category.name }}
+                                {% if item.description %}<span class="muted"> · {{ item.description }}</span>{% endif %}</span>
+                            <a class="feed-amount" href="{% url 'admin:muhasebe_transaction_change' item.pk %}">{{ item.amount|tl }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="empty">{% translate "Bu dönemde kayıt yok." %}</p>
+            {% endif %}
+        </div>
+    </section>
+
+    {% if report.rows %}
+        <section class="card">
+            <h2>{% if period.is_yearly %}{% translate "Ay × kategori" %}{% else %}{% translate "Gün × kategori" %}{% endif %}</h2>
+            <p class="muted small">{% translate "Hücre ne kadar koyuysa tutar o kadar büyük." %}</p>
+            <div class="table-wrap">
+                <table class="table table-pivot">
+                    <thead>
+                    <tr><th>{% if period.is_yearly %}{% translate "Ay" %}{% else %}{% translate "Tarih" %}{% endif %}</th>
+                        {% for category in report.categories %}<th class="num">{{ category.name }}</th>{% endfor %}
+                        <th class="num">{% translate "Toplam" %}</th></tr>
+                    </thead>
+                    <tbody>
+                    {% for row in report.rows %}
+                        <tr>
+                            <td>{% if period.is_yearly %}{{ row.label }}{% else %}{{ row.label|date:"j M, D" }}{% endif %}</td>
+                            {% for cell in row.cells %}<td class="num" style="background: {{ cell.intensity|heat }}">{{ cell.amount|amount }}</td>{% endfor %}
+                            <td class="num strong">{{ row.total|amount }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                    <tfoot>
+                    <tr><td>{% translate "Toplam" %}</td>{% for item in report.breakdown %}<td class="num">{{ item.total|amount }}</td>{% endfor %}
+                        <td class="num">{{ report.total|amount }}</td></tr>
+                    <tr class="muted"><td>{% translate "Pay" %}</td>{% for item in report.breakdown %}<td class="num">{{ item.pct|pct }}</td>{% endfor %}<td></td></tr>
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+    {% endif %}
+{% endblock %}

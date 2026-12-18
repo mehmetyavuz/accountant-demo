@@ -1,0 +1,81 @@
+{% load static i18n %}<!doctype html>
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{{ title }}{% endblock %} · {% translate "Ön Muhasebe Demo" %}</title>
+    <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+<div class="shell">
+    <aside class="side">
+        <div class="side-top">
+            <a class="brand" href="{% url 'kasa' %}">
+                <span class="brand-mark">₺</span>
+                <span>{% translate "Ön Muhasebe" %} <small>demo</small></span>
+            </a>
+            {% include '_lang.html' %}
+        </div>
+        <nav class="nav" aria-label="{% translate "Raporlar" %}">
+            {% for key, label, url_name in nav %}
+                <a href="{% url url_name %}{% if period %}?{{ period.query }}{% endif %}"
+                   {% if key == active %}class="is-active" aria-current="page"{% endif %}>{{ label }}</a>
+            {% endfor %}
+        </nav>
+        <div class="side-foot">
+            <a class="btn btn-primary" href="{% url 'admin:index' %}">{% translate "Veri girişi" %}</a>
+            <form method="post" action="{% url 'demo-reset' %}">{% csrf_token %}
+                <button class="btn" type="submit">{% translate "Demoyu sıfırla" %}</button>
+            </form>
+            <form method="post" action="{% url 'demo-end' %}">{% csrf_token %}
+                <button class="btn btn-quiet" type="submit">{% translate "Çıkış yap ve verimi sil" %}</button>
+            </form>
+            <p class="side-note">{% blocktranslate with n=idle_minutes %}Bu veriler yalnızca size ait. {{ n }} dakika işlem yapılmazsa silinir.{% endblocktranslate %}</p>
+        </div>
+    </aside>
+
+    <main class="main">
+        <header class="page-head">
+            <div>
+                <h1>{{ title }}</h1>
+                {% if period %}<p class="muted">{{ period.label }}</p>{% endif %}
+            </div>
+            {% if period %}
+                <form class="period" method="get">
+                    <label>{% translate "Yıl" %}
+                        <select name="yil" onchange="this.form.submit()">
+                            {% for year in year_options %}
+                                <option value="{{ year }}" {% if year == period.year %}selected{% endif %}>{{ year }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <label>{% translate "Dönem" %}
+                        <select name="ay" onchange="this.form.submit()">
+                            <option value="0" {% if period.is_yearly %}selected{% endif %}>{% translate "Yılın tamamı" %}</option>
+                            {% for number, name in months %}
+                                <option value="{{ number }}" {% if number == period.month %}selected{% endif %}>{{ name }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <noscript><button class="btn" type="submit">{% translate "Göster" %}</button></noscript>
+                </form>
+            {% endif %}
+        </header>
+
+        {% if request.workspace and request.workspace.language != LANGUAGE_CODE %}
+            <form class="flash flash-action" method="post" action="{% url 'demo-reset' %}">{% csrf_token %}
+                <span>{% translate "Örnek veriler başka bir dilde üretilmişti. Kategori adlarını ve açıklamaları bu dilde görmek için demoyu sıfırlayın; yaptığınız değişiklikler silinir." %}</span>
+                <button class="btn btn-small" type="submit">{% translate "Demoyu sıfırla" %}</button>
+            </form>
+        {% endif %}
+        {% for message in messages %}
+            <p class="flash" role="status">{{ message }}</p>
+        {% endfor %}
+
+        {% block content %}{% endblock %}
+    </main>
+</div>
+<script src="{% static 'js/charts.js' %}" defer></script>
+</body>
+</html>

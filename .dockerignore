@@ -1,0 +1,18 @@
+.git
+.gitignore
+.idea
+.vscode
+venv
+ENV
+env
+__pycache__
+*.py[cod]
+*.log
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+staticfiles
+.DS_Store
+Screen Shot*.png
+.venv

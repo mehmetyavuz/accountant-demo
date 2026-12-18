@@ -1,0 +1,30 @@
+{% load static i18n %}<!doctype html>
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% translate "Ön Muhasebe Demo" %}</title>
+    <meta name="description" content="{% translate "Küçük işletmeler için gelir-gider, kasa, bordro ve proje takibi. Django ile yazılmış, herkesin kendi verisiyle deneyebildiği demo." %}">
+    <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body class="landing">
+<main class="hero">
+    <div class="hero-top">
+        <span class="brand-mark brand-mark-lg">₺</span>
+        {% include '_lang.html' %}
+    </div>
+    <h1>{% translate "Ön Muhasebe Demo" %}</h1>
+    <p class="lead">{% translate "Küçük bir işletmenin gelir-gider, günlük kasa, bordro ve proje takibi. Tek tıkla, 12 aylık örnek veriyle dolu, yalnızca size ait bir çalışma alanı açılır." %}</p>
+    <form method="post" action="{% url 'demo-start' %}">{% csrf_token %}
+        <button class="btn btn-primary btn-lg" type="submit">{% translate "Demoyu başlat" %}</button>
+    </form>
+    <ul class="facts">
+        <li><strong>{% translate "Kayıt gerekmez." %}</strong> {% translate "Parola ya da e-posta istenmez." %}</li>
+        <li><strong>{% translate "Veriniz yalıtılmıştır." %}</strong> {% translate "Eklediğiniz, değiştirdiğiniz ya da sildiğiniz hiçbir şeyi başka ziyaretçi görmez." %}</li>
+        <li><strong>{% translate "Kalıcı değildir." %}</strong> {% blocktranslate with n=idle_minutes %}Çıkış yaptığınızda ya da {{ n }} dakika işlem yapmadığınızda veriniz silinir.{% endblocktranslate %}</li>
+    </ul>
+    <p class="muted small">{% translate "Bütün isimler, firmalar ve tutarlar kurgusaldır." %}</p>
+</main>
+</body>
+</html>

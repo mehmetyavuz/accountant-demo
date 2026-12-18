@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% load fmt i18n %}
+
+{% block content %}
+    <section class="kpis">
+        <div class="kpi"><span class="kpi-label">{% translate "Gelir" %}</span><strong>{{ report.income|tl }}</strong></div>
+        <div class="kpi"><span class="kpi-label">{% translate "Gider" %}</span><strong>{{ report.expense|tl }}</strong></div>
+        <div class="kpi">
+            <span class="kpi-label">{% translate "Net" %}</span><strong>{{ report.net|tl }}</strong>
+            <span class="kpi-sub">{% include '_kpi_change.html' with change=report.change_pct %}</span>
+        </div>
+        <div class="kpi">
+            <span class="kpi-label">{% translate "Kâr marjı" %}</span>
+            <strong>{% if report.margin_pct is not None %}{% if report.margin_pct < 0 %}−{% endif %}{{ report.margin_pct|pct }}{% else %}–{% endif %}</strong>
+            <span class="kpi-sub muted">{% translate "net / gelir" %}</span>
+        </div>
+    </section>
+
+    {% if report.rows %}
+        <section class="grid-2">
+            <div class="card">
+                <h2>{% translate "Gelir ve gider" %}</h2>
+                {{ flow_chart|json_script:"flow-chart" }}
+                <div class="chart" data-source="flow-chart" role="img" aria-label="{% translate "Döneme göre gelir ve gider; değerler aşağıdaki tabloda" %}"></div>
+            </div>
+            <div class="card">
+                <h2>{% translate "Kümülatif bakiye" %}</h2>
+                {{ balance_chart|json_script:"balance-chart" }}
+                <div class="chart" data-source="balance-chart" role="img" aria-label="{% translate "Dönem içi kümülatif bakiye; değerler aşağıdaki tabloda" %}"></div>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>{% if period.is_yearly %}{% translate "Aylık özet" %}{% else %}{% translate "Günlük özet" %}{% endif %}</h2>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                    <tr><th>{% if period.is_yearly %}{% translate "Ay" %}{% else %}{% translate "Tarih" %}{% endif %}</th>
+                        <th class="num">{% translate "Gelir" %}</th><th class="num">{% translate "Gider" %}</th><th class="num">{% translate "Net" %}</th><th class="num">{% translate "Bakiye" %}</th></tr>
+                    </thead>
+                    <tbody>
+                    {% for row in report.rows %}
+                        <tr {% if row.empty %}class="is-empty"{% endif %}>
+                            <td>{% if period.is_yearly %}{{ row.label }}{% else %}{{ row.label|date:"j F, l" }}{% endif %}</td>
+                            <td class="num">{{ row.income|amount }}</td>
+                            <td class="num">{{ row.expense|amount }}</td>
+                            <td class="num {% if row.net < 0 %}neg{% endif %}">{{ row.net|amount }}</td>
+                            <td class="num {% if row.balance < 0 %}neg{% endif %}">{{ row.balance|tl }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                    <tfoot>
+                    <tr><td>{% translate "Toplam" %}</td><td class="num">{{ report.income|tl }}</td><td class="num">{{ report.expense|tl }}</td>
+                        <td class="num">{{ report.net|tl }}</td><td></td></tr>
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+    {% else %}
+        <p class="empty">{% translate "Bu dönem henüz başlamadı." %}</p>
+    {% endif %}
+{% endblock %}

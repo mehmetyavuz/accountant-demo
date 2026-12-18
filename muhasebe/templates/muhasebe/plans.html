@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% load fmt i18n %}
+
+{% block content %}
+    <section class="kpis">
+        <div class="kpi"><span class="kpi-label">{% translate "Açık işlerin tutarı" %}</span><strong>{{ board.pipeline|tl }}</strong>
+            <span class="kpi-sub muted">{% translate "teslim edilmemiş projeler" %}</span></div>
+        <div class="kpi"><span class="kpi-label">{% translate "Teslim edilen" %}</span><strong>{{ board.delivered|tl }}</strong></div>
+        <div class="kpi"><span class="kpi-label">{% translate "Proje sayısı" %}</span><strong>{{ board.count }}</strong>
+            <span class="kpi-sub"><a href="{% url 'admin:muhasebe_plan_add' %}">{% translate "Proje ekle" %}</a></span></div>
+    </section>
+
+    <section class="board">
+        {% for column in board.columns %}
+            <div class="board-col">
+                <header>
+                    <h2>{{ column.label }} <span class="count">{{ column.plans|length }}</span></h2>
+                    <span class="muted small">{{ column.total|tl }}</span>
+                </header>
+                {% for plan in column.plans %}
+                    <a class="plan" href="{% url 'admin:muhasebe_plan_change' plan.pk %}">
+                        <strong>{{ plan.company }}</strong>
+                        <span class="muted small">{{ plan.city }}{% if plan.authorized_person %} · {{ plan.authorized_person }}{% endif %}</span>
+                        {% if plan.description %}<span class="plan-desc">{{ plan.description }}</span>{% endif %}
+                        <span class="plan-foot">
+                            <span>{{ plan.total_price|tl }}</span>
+                            <span class="muted small">
+                                {% if plan.date_submit %}{% translate "Teslim" %} {{ plan.date_submit|date:"j M Y" }}
+                                {% elif plan.date_start %}{% translate "Başlangıç" %} {{ plan.date_start|date:"j M Y" }}
+                                {% elif plan.date_offering %}{% translate "Teklif" %} {{ plan.date_offering|date:"j M Y" }}
+                                {% else %}{% translate "Görüşme" %} {{ plan.date_first_meeting|date:"j M Y" }}{% endif %}
+                            </span>
+                        </span>
+                    </a>
+                {% empty %}
+                    <p class="empty">{% translate "Bu aşamada proje yok." %}</p>
+                {% endfor %}
+            </div>
+        {% endfor %}
+    </section>
+{% endblock %}
